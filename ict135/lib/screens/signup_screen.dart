@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/custom_text_field.dart';
-import 'home_screen.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -11,8 +11,23 @@ class SignUpScreen extends StatefulWidget {
 }
 
 class _SignUpScreenState extends State<SignUpScreen> {
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
+  final _contactController = TextEditingController();
+  final _passwordController = TextEditingController();
+
   String _birthday = 'June 15, 2000';
   String _gender = 'Female';
+  bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _contactController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickBirthday() async {
     final picked = await showDatePicker(
@@ -26,6 +41,31 @@ class _SignUpScreenState extends State<SignUpScreen> {
     }
   }
 
+  void _handleSignUp() {
+    final result = AuthService.signUp(
+      firstName: _firstNameController.text,
+      lastName: _lastNameController.text,
+      contact: _contactController.text,
+      birthday: _birthday,
+      gender: _gender,
+      password: _passwordController.text,
+    );
+
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(result.message),
+          backgroundColor:
+              result.success ? AppColors.onlineGreen : Colors.red.shade700,
+        ),
+      );
+
+    if (result.success) {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -33,15 +73,28 @@ class _SignUpScreenState extends State<SignUpScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Row(
+          Row(
             children: [
-              Expanded(child: CustomTextField(hintText: 'First name')),
-              SizedBox(width: 10),
-              Expanded(child: CustomTextField(hintText: 'Last name')),
+              Expanded(
+                child: CustomTextField(
+                  hintText: 'First name',
+                  controller: _firstNameController,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: CustomTextField(
+                  hintText: 'Last name',
+                  controller: _lastNameController,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
-          const CustomTextField(hintText: 'Mobile number or email'),
+          CustomTextField(
+            hintText: 'Mobile number or email',
+            controller: _contactController,
+          ),
           const SizedBox(height: 14),
 
           // Birthday Picker UI
@@ -116,7 +169,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
           ),
           const SizedBox(height: 14),
 
-          const CustomTextField(hintText: 'Password', obscureText: true),
+          CustomTextField(
+            hintText: 'Password',
+            obscureText: _obscurePassword,
+            controller: _passwordController,
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                color: AppColors.secondaryText,
+              ),
+              onPressed: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
+            ),
+          ),
           const SizedBox(height: 20),
 
           SizedBox(
@@ -125,13 +190,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primaryBlue,
               ),
-              onPressed: () {
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(builder: (_) => const HomeScreen()),
-                  (_) => false,
-                );
-              },
+              onPressed: _handleSignUp,
               child: const Text(
                 'Sign Up',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),

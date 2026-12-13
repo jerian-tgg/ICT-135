@@ -1,11 +1,52 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/custom_text_field.dart';
 import 'home_screen.dart';
 import 'signup_screen.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _contactController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _contactController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _handleLogin() {
+    final result = AuthService.login(
+      contact: _contactController.text,
+      password: _passwordController.text,
+    );
+
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(result.message),
+          backgroundColor:
+              result.success ? AppColors.onlineGreen : Colors.red.shade700,
+        ),
+      );
+
+    if (result.success) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,9 +71,24 @@ class LoginScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 36),
-              const CustomTextField(hintText: 'Mobile number or email'),
+              CustomTextField(
+                hintText: 'Mobile number or email',
+                controller: _contactController,
+              ),
               const SizedBox(height: 12),
-              const CustomTextField(hintText: 'Password', obscureText: true),
+              CustomTextField(
+                hintText: 'Password',
+                obscureText: _obscurePassword,
+                controller: _passwordController,
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                    color: AppColors.secondaryText,
+                  ),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
+                ),
+              ),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
@@ -41,12 +97,7 @@ class LoginScreen extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primaryBlue,
                   ),
-                  onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (_) => const HomeScreen()),
-                    );
-                  },
+                  onPressed: _handleLogin,
                   child: const Text(
                     'Log In',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
